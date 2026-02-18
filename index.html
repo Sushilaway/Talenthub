@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentHub — Candidate Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f5f3ef;--surface:#fff;--surface2:#faf9f7;--border:#e8e4de;
+  --ink:#1a1714;--ink2:#5a5450;--ink3:#9b9590;
+  --gold:#c9a84c;--gold2:#e8c97a;--sage:#7a9e87;--rust:#c4613a;
+  --card-shadow:0 2px 16px rgba(26,23,20,0.07);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Jost',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+nav{background:var(--ink);padding:0 2.5rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100}
+.nav-brand{font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:900;color:#fff}
+.nav-brand span{color:var(--gold2)}
+.nav-tabs{display:flex}
+.nav-tab{padding:0 1.4rem;height:64px;display:flex;align-items:center;font-size:0.8rem;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.5);cursor:pointer;border-bottom:3px solid transparent;transition:all 0.2s;user-select:none}
+.nav-tab:hover{color:rgba(255,255,255,0.85)}
+.nav-tab.active{color:var(--gold2);border-bottom-color:var(--gold2)}
+.nav-count{background:var(--gold);color:var(--ink);font-size:0.65rem;font-weight:700;padding:1px 7px;border-radius:20px;margin-left:8px}
+.api-status{display:flex;align-items:center;gap:6px;font-size:0.72rem;color:rgba(255,255,255,0.5)}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#888;transition:background 0.3s}
+.status-dot.ok{background:var(--sage)}
+.status-dot.err{background:var(--rust)}
+.page{display:none;padding:2.5rem;max-width:1300px;margin:0 auto}
+.page.active{display:block;animation:pageIn 0.3s ease}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.page-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
+.page-header h2{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900}
+.page-header p{font-size:0.85rem;color:var(--ink3);margin-top:4px}
+.btn{padding:0.6rem 1.4rem;border-radius:6px;border:none;cursor:pointer;font-family:'Jost',sans-serif;font-weight:600;font-size:0.8rem;letter-spacing:0.06em;text-transform:uppercase;transition:all 0.18s}
+.btn:disabled{opacity:0.5;cursor:not-allowed}
+.btn-gold{background:var(--gold);color:var(--ink)}
+.btn-gold:hover:not(:disabled){background:var(--gold2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(201,168,76,0.35)}
+.btn-outline{background:transparent;color:var(--ink2);border:1.5px solid var(--border)}
+.btn-outline:hover:not(:disabled){border-color:var(--ink2);color:var(--ink)}
+.btn-sm{padding:0.4rem 0.9rem;font-size:0.72rem}
+.add-layout{display:grid;grid-template-columns:1fr 1.2fr;gap:2rem}
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--card-shadow)}
+.form-card-header{background:var(--ink);padding:1.1rem 1.5rem;display:flex;align-items:center;gap:0.75rem}
+.form-card-header h3{font-family:'Playfair Display',serif;font-size:1rem;color:#fff;font-weight:700}
+.form-body{padding:1.5rem;display:flex;flex-direction:column;gap:1rem}
+.field-group{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
+label{display:block;font-size:0.72rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:5px}
+input[type=text],input[type=email],input[type=url],input[type=number],textarea,select{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:7px;padding:0.6rem 0.9rem;font-family:'Jost',sans-serif;font-size:0.85rem;color:var(--ink);outline:none;transition:border-color 0.2s}
+input:focus,textarea:focus{border-color:var(--gold)}
+textarea{resize:vertical;min-height:80px}
+.form-footer{padding:1rem 1.5rem;background:var(--surface2);border-top:1px solid var(--border);display:flex;gap:0.75rem;justify-content:flex-end}
+.json-panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--card-shadow);display:flex;flex-direction:column}
+.json-panel textarea{flex:1;min-height:260px;border:none;border-radius:0;background:#1a1714;color:#e8c97a;font-family:'Courier New',monospace;font-size:0.78rem;line-height:1.7;padding:1.25rem}
+.recent-list{margin-top:2rem}
+.recent-list h3{font-family:'Playfair Display',serif;font-size:1.1rem;margin-bottom:1rem}
+.recent-item{display:flex;align-items:center;gap:1rem;padding:0.8rem 1rem;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:0.6rem;animation:slideIn 0.3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+.mini-avatar{width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--gold2);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:700;font-size:0.85rem;flex-shrink:0}
+.recent-name{font-weight:600;font-size:0.88rem}
+.recent-role{font-size:0.75rem;color:var(--ink3)}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:0.68rem;font-weight:600;background:rgba(201,168,76,0.12);color:var(--gold);border:1px solid rgba(201,168,76,0.25)}
+.toolbar{display:flex;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center}
+.search-wrap{position:relative;flex:1;min-width:220px}
+.search-wrap input{padding-left:2.4rem}
+.search-icon{position:absolute;left:0.8rem;top:50%;transform:translateY(-50%);color:var(--ink3);pointer-events:none}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem}
+.stat-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.25rem;box-shadow:var(--card-shadow)}
+.stat-box .num{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;line-height:1}
+.stat-box .num span{font-size:1rem;color:var(--gold)}
+.stat-box .lbl{font-size:0.7rem;color:var(--ink3);text-transform:uppercase;letter-spacing:0.08em;margin-top:4px}
+.cand-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1.25rem}
+.cand-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--card-shadow);transition:transform 0.2s,box-shadow 0.2s;animation:cardIn 0.35s ease both}
+@keyframes cardIn{from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:scale(1)}}
+.cand-card:hover{transform:translateY(-4px);box-shadow:0 8px 28px rgba(26,23,20,0.12)}
+.cand-card-top{padding:1.25rem;display:flex;gap:1rem;align-items:flex-start;border-bottom:1px solid var(--border)}
+.big-avatar{width:50px;height:50px;border-radius:50%;background:var(--ink);color:var(--gold2);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:900;font-size:1.1rem;flex-shrink:0}
+.cand-name{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700}
+.cand-role{font-size:0.78rem;color:var(--ink2);margin-top:2px}
+.cand-company{font-size:0.73rem;color:var(--ink3);margin-top:2px}
+.cand-card-body{padding:1rem 1.25rem}
+.info-row{display:flex;align-items:flex-start;gap:0.5rem;padding:0.35rem 0;font-size:0.78rem;color:var(--ink2);border-bottom:1px solid var(--bg)}
+.info-row:last-child{border-bottom:none}
+.info-row .lbl{color:var(--ink3);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;width:80px;flex-shrink:0;padding-top:1px}
+.skills-wrap{display:flex;flex-wrap:wrap;gap:4px;margin-top:0.6rem}
+.skill-chip{padding:2px 8px;border-radius:20px;font-size:0.67rem;font-weight:500;background:var(--bg);border:1px solid var(--border);color:var(--ink2)}
+.skill-chip.matched{background:rgba(122,158,135,0.15);border-color:rgba(122,158,135,0.4);color:var(--sage);font-weight:600}
+.cand-card-footer{padding:0.85rem 1.25rem;background:var(--surface2);border-top:1px solid var(--border);display:flex;gap:0.5rem;justify-content:flex-end;align-items:center}
+.linkedin-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:5px;background:#0077b5;color:#fff;font-size:0.68rem;font-weight:600;text-decoration:none;transition:background 0.2s}
+.linkedin-btn:hover{background:#005983}
+.score-badge{padding:3px 10px;border-radius:20px;font-size:0.7rem;font-weight:700;margin-right:auto}
+.score-high{background:rgba(122,158,135,0.15);color:var(--sage);border:1px solid rgba(122,158,135,0.3)}
+.score-mid{background:rgba(201,168,76,0.15);color:var(--gold);border:1px solid rgba(201,168,76,0.3)}
+.score-low{background:rgba(155,149,144,0.12);color:var(--ink3);border:1px solid var(--border)}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--ink3);font-size:0.9rem;padding:4px 6px;border-radius:4px;transition:color 0.2s,background 0.2s}
+.del-btn:hover{color:var(--rust);background:rgba(196,97,58,0.08)}
+.matcher-layout{display:grid;grid-template-columns:380px 1fr;gap:2rem;align-items:start}
+.jd-panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--card-shadow);position:sticky;top:80px}
+.jd-panel-header{background:var(--ink);padding:1.1rem 1.5rem}
+.jd-panel-header h3{font-family:'Playfair Display',serif;color:#fff;font-size:1rem}
+.jd-panel-header p{color:rgba(255,255,255,0.45);font-size:0.72rem;margin-top:2px}
+.jd-body{padding:1.25rem}
+.jd-body textarea{min-height:200px;font-size:0.82rem}
+.min-score-row{display:flex;align-items:center;justify-content:space-between;margin-top:0.75rem;font-size:0.8rem;color:var(--ink2)}
+.min-score-row input[type=range]{width:130px;accent-color:var(--gold);padding:0;border:none;background:transparent}
+.match-results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.match-results-header h3{font-family:'Playfair Display',serif;font-size:1.3rem}
+.match-count-pill{background:var(--ink);color:var(--gold2);font-size:0.72rem;font-weight:700;padding:3px 12px;border-radius:20px}
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--ink);color:#fff;padding:0.8rem 1.4rem;border-radius:8px;font-size:0.82rem;box-shadow:0 8px 24px rgba(0,0,0,0.25);transform:translateY(20px);opacity:0;transition:all 0.3s ease;z-index:1000;border-left:3px solid var(--gold)}
+.toast.show{transform:translateY(0);opacity:1}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(0,0,0,0.2);border-top-color:var(--ink);border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-db{grid-column:1/-1;text-align:center;padding:4rem;color:var(--ink3)}
+.empty-db .ico{font-size:2.5rem;margin-bottom:0.75rem}
+.error-banner{background:rgba(196,97,58,0.08);border:1px solid rgba(196,97,58,0.3);color:var(--rust);border-radius:8px;padding:0.75rem 1rem;font-size:0.82rem;margin-bottom:1rem;display:none}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">Talent<span>Hub</span></div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchPage('add',this)">➕ Add Candidates</div>
+    <div class="nav-tab" onclick="switchPage('all',this)">👥 All Candidates <span class="nav-count" id="navCount">0</span></div>
+    <div class="nav-tab" onclick="switchPage('match',this)">🎯 JD Matcher</div>
+  </div>
+  <div class="api-status">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusLabel">Connecting…</span>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<!-- PAGE: ADD -->
+<div class="page active" id="page-add">
+  <div class="page-header">
+    <div><h2>Add Candidates</h2><p>Fill the form manually or import via JSON</p></div>
+  </div>
+  <div class="error-banner" id="addError"></div>
+  <div class="add-layout">
+    <div class="form-card">
+      <div class="form-card-header"><span>✍️</span><h3>Manual Entry</h3></div>
+      <div class="form-body">
+        <div class="field-group">
+          <div><label>Full Name *</label><input type="text" id="f-name" placeholder="Aisha Khan"></div>
+          <div><label>Email</label><input type="email" id="f-email" placeholder="aisha@example.com"></div>
+        </div>
+        <div class="field-group">
+          <div><label>Phone</label><input type="text" id="f-phone" placeholder="+92-300-0000000"></div>
+          <div><label>Experience (Years)</label><input type="number" id="f-exp" placeholder="4" min="0"></div>
+        </div>
+        <div class="field-group">
+          <div><label>Current Role</label><input type="text" id="f-role" placeholder="Frontend Developer"></div>
+          <div><label>Current Company</label><input type="text" id="f-company" placeholder="Acme Corp"></div>
+        </div>
+        <div><label>Skills (comma-separated)</label><input type="text" id="f-skills" placeholder="React, TypeScript, Node.js"></div>
+        <div><label>Education</label><input type="text" id="f-edu" placeholder="BS CS — NUST 2020"></div>
+        <div><label>LinkedIn URL</label><input type="url" id="f-linkedin" placeholder="https://linkedin.com/in/username"></div>
+        <div><label>Notes / Summary</label><textarea id="f-notes" placeholder="Any additional notes…"></textarea></div>
+      </div>
+      <div class="form-footer">
+        <button class="btn btn-outline" onclick="clearForm()">Clear</button>
+        <button class="btn btn-gold" id="saveBtn" onclick="addManual()">Save Candidate →</button>
+      </div>
+    </div>
+    <div>
+      <div class="json-panel">
+        <div class="form-card-header"><span>📥</span><h3 style="color:#fff;font-family:'Playfair Display',serif;font-weight:700">Bulk JSON Import</h3></div>
+        <textarea id="jsonImport" placeholder='[{"name":"Rohan Mehta","email":"rohan@example.com","role":"Backend Engineer","experience":6,"skills":["Node.js","Python","AWS"],"linkedin":"https://linkedin.com/in/rohan"}]'></textarea>
+        <div class="form-footer" style="padding:1rem 1.25rem">
+          <button class="btn btn-outline btn-sm" onclick="loadSampleData()">Load Sample</button>
+          <button class="btn btn-gold btn-sm" id="importBtn" onclick="importJSON()">Import All →</button>
+        </div>
+      </div>
+      <div class="recent-list">
+        <h3>Recently Added</h3>
+        <div id="recentItems"><p style="color:var(--ink3);font-size:0.82rem">No candidates yet.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: ALL -->
+<div class="page" id="page-all">
+  <div class="page-header">
+    <div><h2>All Candidates</h2><p>Browse, search, and manage your talent pool</p></div>
+    <button class="btn btn-gold" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+  <div class="stats-row">
+    <div class="stat-box"><div class="num" id="st-total">—</div><div class="lbl">Total Candidates</div></div>
+    <div class="stat-box"><div class="num" id="st-exp">—<span>yr</span></div><div class="lbl">Avg Experience</div></div>
+    <div class="stat-box"><div class="num" id="st-linkedin">—</div><div class="lbl">With LinkedIn</div></div>
+    <div class="stat-box"><div class="num" id="st-skills">—</div><div class="lbl">Unique Skills</div></div>
+  </div>
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchAll" placeholder="Search by name, skill, company, role…" oninput="renderAll()">
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="clearAllData()">🗑 Clear Database</button>
+  </div>
+  <div class="cand-grid" id="candGrid"></div>
+</div>
+
+<!-- PAGE: MATCH -->
+<div class="page" id="page-match">
+  <div class="page-header">
+    <div><h2>JD Matcher</h2><p>Paste a job description — get ranked candidates instantly</p></div>
+  </div>
+  <div class="matcher-layout">
+    <div class="jd-panel">
+      <div class="jd-panel-header"><h3>Job Description</h3><p>Paste full JD or key requirements</p></div>
+      <div class="jd-body">
+        <textarea id="jdText" placeholder="e.g. We need a Senior React Developer with 4+ years experience, TypeScript, Node.js, REST APIs…"></textarea>
+        <div class="min-score-row">
+          <span>Min Match: <strong id="minScoreLabel">30%</strong></span>
+          <input type="range" id="minScore" min="0" max="100" value="30" oninput="document.getElementById('minScoreLabel').textContent=this.value+'%'">
+        </div>
+        <br>
+        <button class="btn btn-gold" style="width:100%" id="matchBtn" onclick="runMatch()">🎯 Find Matching Candidates</button>
+      </div>
+    </div>
+    <div>
+      <div class="match-results-header">
+        <h3 id="matchTitle">Results will appear here</h3>
+        <span class="match-count-pill" id="matchCount" style="display:none"></span>
+      </div>
+      <div class="cand-grid" id="matchGrid">
+        <div class="empty-db" style="grid-column:1/-1"><div class="ico">🎯</div><p>Paste a job description and click<br><strong>Find Matching Candidates</strong></p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "http://localhost:8000";
+
+async function apiFetch(path, opts={}) {
+  const res = await fetch(API+path,{headers:{"Content-Type":"application/json"},...opts});
+  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.detail||`HTTP ${res.status}`);}
+  return res.json();
+}
+
+async function checkAPI(){
+  const dot=document.getElementById('statusDot'),lbl=document.getElementById('statusLabel');
+  try{await fetch(API+"/");dot.className='status-dot ok';lbl.textContent='API Connected';loadNavCount();}
+  catch{dot.className='status-dot err';lbl.textContent='API Offline — start backend!';}
+}
+
+async function loadNavCount(){
+  try{const s=await apiFetch('/stats');document.getElementById('navCount').textContent=s.total;}catch{}
+}
+
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+function showError(id,msg){
+  const el=document.getElementById(id);if(!el)return;
+  el.textContent='❌ '+msg;el.style.display='block';
+  setTimeout(()=>el.style.display='none',5000);
+}
+
+function switchPage(id,tab){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  tab.classList.add('active');
+  if(id==='all'){loadStats();renderAll();}
+  if(id==='add')renderRecent();
+}
+
+function initials(name){return(name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);}
+function parseSkills(v){if(Array.isArray(v))return v.map(s=>String(s).trim()).filter(Boolean);if(typeof v==='string')return v.split(',').map(s=>s.trim()).filter(Boolean);return[];}
+function esc(s){return(s||'').replace(/'/g,"&#39;").replace(/"/g,'&quot;');}
+function setLoading(btnId,loading,original){
+  const b=document.getElementById(btnId);if(!b)return;
+  b.disabled=loading;
+  b.innerHTML=loading?`<span class="spinner"></span>Working…`:original;
+}
+
+async function addManual(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){toast('❌ Name is required');return;}
+  setLoading('saveBtn',true,'Save Candidate →');
+  try{
+    await apiFetch('/candidates',{method:'POST',body:JSON.stringify({
+      name,
+      email:document.getElementById('f-email').value.trim(),
+      phone:document.getElementById('f-phone').value.trim(),
+      role:document.getElementById('f-role').value.trim(),
+      company:document.getElementById('f-company').value.trim(),
+      experience:parseFloat(document.getElementById('f-exp').value)||0,
+      skills:parseSkills(document.getElementById('f-skills').value),
+      education:document.getElementById('f-edu').value.trim(),
+      linkedin:document.getElementById('f-linkedin').value.trim(),
+      notes:document.getElementById('f-notes').value.trim(),
+    })});
+    clearForm();renderRecent();loadNavCount();
+    toast(`✅ ${name} saved to MongoDB!`);
+  }catch(e){showError('addError',e.message);toast('❌ Failed: '+e.message);}
+  finally{setLoading('saveBtn',false,'Save Candidate →');}
+}
+
+function clearForm(){
+  ['f-name','f-email','f-phone','f-role','f-company','f-exp','f-skills','f-edu','f-linkedin','f-notes']
+    .forEach(id=>document.getElementById(id).value='');
+}
+
+const SAMPLE_DATA=[
+  {name:"Aisha Khan",email:"aisha@example.com",phone:"+92-300-1234567",role:"Frontend Developer",company:"PixelCo",experience:4,skills:["React","TypeScript","CSS","Figma"],education:"BS CS — LUMS 2020",linkedin:"https://linkedin.com/in/aishakhan",notes:"Strong UI/UX sensibility."},
+  {name:"Rohan Mehta",email:"rohan@example.com",phone:"+91-9876543210",role:"Backend Engineer",company:"TechCorp",experience:6,skills:["Node.js","Python","AWS","Docker","PostgreSQL"],education:"BTech — IIT Delhi 2018",linkedin:"https://linkedin.com/in/rohanmehta",notes:"Led backend for 3 fintech products."},
+  {name:"Sara Levi",email:"sara@example.com",phone:"+972-50-1234567",role:"Data Scientist",company:"DataWorks",experience:3,skills:["Python","Machine Learning","TensorFlow","SQL"],education:"MSc AI — Hebrew University 2021",linkedin:"",notes:"Published ML research."},
+  {name:"James Okafor",email:"james@example.com",phone:"+234-800-0000001",role:"DevOps Engineer",company:"CloudNest",experience:7,skills:["Kubernetes","Docker","CI/CD","Terraform","AWS"],education:"BSc — Uni of Lagos 2016",linkedin:"https://linkedin.com/in/jamesokafor",notes:"Managed infra for 50+ microservices."},
+  {name:"Priya Sharma",email:"priya@example.com",phone:"+91-9123456780",role:"Product Manager",company:"LaunchPad",experience:5,skills:["Product Strategy","Agile","Jira","SQL"],education:"MBA — IIM Bangalore 2019",linkedin:"https://linkedin.com/in/priyasharma",notes:"Shipped 8 B2B SaaS products."},
+  {name:"Carlos Vega",email:"carlos@example.com",phone:"+52-55-12345678",role:"Full Stack Developer",company:"StartupX",experience:4,skills:["React","Node.js","MongoDB","GraphQL","TypeScript"],education:"BSc CS — UNAM 2020",linkedin:"https://linkedin.com/in/carlosvega",notes:"Built end-to-end e-commerce platforms."}
+];
+
+function loadSampleData(){document.getElementById('jsonImport').value=JSON.stringify(SAMPLE_DATA,null,2);}
+
+async function importJSON(){
+  const raw=document.getElementById('jsonImport').value.trim();
+  if(!raw){toast('❌ JSON is empty');return;}
+  let arr;
+  try{const p=JSON.parse(raw);arr=Array.isArray(p)?p:(p.candidates||p.data||[p]);}
+  catch(e){toast('❌ Invalid JSON: '+e.message);return;}
+  setLoading('importBtn',true,'Import All →');
+  try{
+    const candidates=arr.map(item=>({
+      name:item.name||item.full_name||item.candidate_name||'',
+      email:item.email||item.email_address||'',
+      phone:item.phone||item.mobile||item.contact||'',
+      role:item.role||item.title||item.position||item.current_role||'',
+      company:item.company||item.current_company||item.employer||'',
+      experience:parseFloat(item.experience||item.experience_years||item.exp||0)||0,
+      skills:parseSkills(item.skills||item.skill_set||item.technologies||''),
+      education:item.education||item.qualification||'',
+      linkedin:item.linkedin||item.linkedin_url||item.linkedIn||'',
+      notes:item.notes||item.summary||item.bio||'',
+    })).filter(c=>c.name);
+    const result=await apiFetch('/candidates/bulk',{method:'POST',body:JSON.stringify({candidates})});
+    document.getElementById('jsonImport').value='';
+    renderRecent();loadNavCount();
+    toast(`✅ ${result.inserted} candidate${result.inserted!==1?'s':''} saved to MongoDB!`);
+  }catch(e){toast('❌ Import failed: '+e.message);}
+  finally{setLoading('importBtn',false,'Import All →');}
+}
+
+async function renderRecent(){
+  const c=document.getElementById('recentItems');
+  try{
+    const data=await apiFetch('/candidates');
+    const r=data.slice(0,5);
+    if(!r.length){c.innerHTML='<p style="color:var(--ink3);font-size:0.82rem">No candidates yet.</p>';return;}
+    c.innerHTML=r.map(x=>`
+      <div class="recent-item">
+        <div class="mini-avatar">${initials(x.name)}</div>
+        <div style="flex:1"><div class="recent-name">${x.name}</div><div class="recent-role">${x.role||'—'}${x.company?' @ '+x.company:''}</div></div>
+        ${x.skills?.length?`<span class="tag">${x.skills[0]}</span>`:''}
+      </div>`).join('');
+  }catch{c.innerHTML='<p style="color:var(--rust);font-size:0.82rem">⚠️ Cannot reach API. Is the backend running?</p>';}
+}
+
+async function loadStats(){
+  try{
+    const s=await apiFetch('/stats');
+    document.getElementById('st-total').textContent=s.total;
+    document.getElementById('st-exp').innerHTML=s.avg_experience+'<span>yr</span>';
+    document.getElementById('st-linkedin').textContent=s.with_linkedin;
+    document.getElementById('st-skills').textContent=s.unique_skills;
+  }catch{}
+}
+
+let searchTimer;
+async function renderAll(){
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(async()=>{
+    const q=document.getElementById('searchAll').value.trim();
+    const grid=document.getElementById('candGrid');
+    grid.innerHTML='<div class="empty-db" style="grid-column:1/-1"><div class="ico">⏳</div><p>Loading…</p></div>';
+    try{
+      const data=await apiFetch('/candidates'+(q?`?search=${encodeURIComponent(q)}`:''));
+      if(!data.length){grid.innerHTML=`<div class="empty-db" style="grid-column:1/-1"><div class="ico">🗂️</div><p>${q?'No results.':'No candidates yet — add some first!'}</p></div>`;return;}
+      grid.innerHTML=data.map((c,i)=>candidateCard(c,i,[])).join('');
+    }catch(e){grid.innerHTML=`<div class="empty-db" style="grid-column:1/-1"><div class="ico">⚠️</div><p>Could not load candidates.<br><small>${e.message}</small></p></div>`;}
+  },300);
+}
+
+function candidateCard(c,idx,matchedSkills,score=null){
+  const chips=(c.skills||[]).map(s=>{
+    const m=matchedSkills.some(ms=>ms.toLowerCase()===s.toLowerCase());
+    return`<span class="skill-chip ${m?'matched':''}">${s}</span>`;
+  }).join('');
+  const scoreBadge=score!==null?`<span class="score-badge ${score>=60?'score-high':score>=30?'score-mid':'score-low'}">⚡ ${score}% match</span>`:'';
+  const li=c.linkedin?`<a class="linkedin-btn" href="${c.linkedin}" target="_blank">🔗 LinkedIn</a>`:'';
+  return`
+  <div class="cand-card" style="animation-delay:${idx*0.04}s">
+    <div class="cand-card-top">
+      <div class="big-avatar">${initials(c.name)}</div>
+      <div style="flex:1">
+        <div class="cand-name">${c.name}</div>
+        <div class="cand-role">${c.role||'—'}</div>
+        <div class="cand-company">${c.company||''}</div>
+      </div>
+      <button class="del-btn" onclick="deleteCandidate('${c.id}','${esc(c.name)}')" title="Remove">✕</button>
+    </div>
+    <div class="cand-card-body">
+      <div class="info-row"><span class="lbl">Experience</span><span>${c.experience||0} yr${c.experience!==1?'s':''}</span></div>
+      ${c.email?`<div class="info-row"><span class="lbl">Email</span><span>${c.email}</span></div>`:''}
+      ${c.phone?`<div class="info-row"><span class="lbl">Phone</span><span>${c.phone}</span></div>`:''}
+      ${c.education?`<div class="info-row"><span class="lbl">Education</span><span>${c.education}</span></div>`:''}
+      ${c.notes?`<div class="info-row"><span class="lbl">Notes</span><span style="color:var(--ink3)">${c.notes}</span></div>`:''}
+      ${chips?`<div class="skills-wrap">${chips}</div>`:''}
+    </div>
+    <div class="cand-card-footer">
+      ${scoreBadge}${li}
+      <button class="btn btn-outline btn-sm" onclick="copyContact('${esc(c.name)}','${esc(c.email)}','${esc(c.phone)}','${esc(c.linkedin)}')">📋 Copy</button>
+    </div>
+  </div>`;
+}
+
+async function deleteCandidate(id,name){
+  if(!confirm(`Remove ${name} from database?`))return;
+  try{await apiFetch('/candidates/'+id,{method:'DELETE'});loadNavCount();renderAll();loadStats();toast(`🗑 ${name} removed`);}
+  catch(e){toast('❌ Delete failed: '+e.message);}
+}
+
+async function clearAllData(){
+  if(!confirm('Delete ALL candidates? This cannot be undone.'))return;
+  try{await apiFetch('/candidates',{method:'DELETE'});loadNavCount();renderAll();loadStats();toast('Database cleared');}
+  catch(e){toast('❌ '+e.message);}
+}
+
+function copyContact(name,email,phone,linkedin){
+  navigator.clipboard.writeText([name,email,phone,linkedin].filter(Boolean).join('\n'));
+  toast('📋 Contact info copied!');
+}
+
+async function exportCSV(){
+  try{
+    const data=await apiFetch('/candidates');
+    if(!data.length){toast('No candidates to export');return;}
+    const keys=['name','email','phone','role','company','experience','skills','education','linkedin','notes'];
+    const rows=[keys.join(','),...data.map(c=>keys.map(k=>{const v=k==='skills'?(c.skills||[]).join(';'):(c[k]||'');return'"'+String(v).replace(/"/g,'""')+'"';}).join(','))];
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));
+    a.download='talenthub_candidates.csv';a.click();
+    toast('⬇ CSV downloaded!');
+  }catch(e){toast('❌ Export failed: '+e.message);}
+}
+
+async function runMatch(){
+  const jd=document.getElementById('jdText').value.trim();
+  if(!jd){toast('❌ Please paste a JD first');return;}
+  const minScore=parseInt(document.getElementById('minScore').value);
+  const grid=document.getElementById('matchGrid');
+  setLoading('matchBtn',true,'🎯 Find Matching Candidates');
+  grid.innerHTML='<div class="empty-db" style="grid-column:1/-1"><div class="ico">⏳</div><p>Matching candidates…</p></div>';
+  try{
+    const result=await apiFetch('/match',{method:'POST',body:JSON.stringify({jd_text:jd,min_score:minScore})});
+    document.getElementById('matchTitle').textContent=result.total?`${result.total} Matching Candidate${result.total!==1?'s':''}` :'No Matches Found';
+    const pill=document.getElementById('matchCount');
+    if(result.total){pill.textContent=result.total+' found';pill.style.display='';}else pill.style.display='none';
+    if(!result.total){grid.innerHTML=`<div class="empty-db" style="grid-column:1/-1"><div class="ico">🔍</div><p>No candidates matched at ${minScore}%+.<br>Try lowering the threshold.</p></div>`;return;}
+    grid.innerHTML=result.results.map((c,i)=>candidateCard(c,i,c.matched_skills||[],c.score)).join('');
+    toast(`✅ Found ${result.total} match${result.total!==1?'es':''}!`);
+  }catch(e){
+    grid.innerHTML=`<div class="empty-db" style="grid-column:1/-1"><div class="ico">⚠️</div><p>Match failed.<br><small>${e.message}</small></p></div>`;
+    toast('❌ Match failed: '+e.message);
+  }finally{setLoading('matchBtn',false,'🎯 Find Matching Candidates');}
+}
+
+checkAPI();
+renderRecent();
+</script>
+</body>
+</html>
